@@ -46,6 +46,22 @@ class _AuthPageState extends State<AuthPage> {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
+  void _showError(String message) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Không thể hoàn tất yêu cầu'),
+        content: SingleChildScrollView(child: SelectableText(message)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Đóng'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_mode == _AuthMode.register && !_termsAccepted) {
@@ -79,7 +95,7 @@ class _AuthPageState extends State<AuthPage> {
       }
       _showMessage(result.message);
     } on AuthServiceException catch (error) {
-      if (mounted) _showMessage(error.message);
+      if (mounted) _showError(error.message);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

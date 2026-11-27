@@ -6,18 +6,14 @@ import 'package:http/http.dart' as http;
 class AuthService {
   AuthService({http.Client? client}) : _client = client ?? http.Client();
 
-  static const _baseUrl = 'http://10.0.2.2/gu_ai_api';
+  static const _baseUrl = 'http://10.0.2.2/AI_Studio/gu_ai_api';
   final http.Client _client;
 
-  Future<AuthResult> login({
-    required String email,
-    required String password,
-  }) {
-    return _post(
-      'login.php',
-      {'email': email.trim(), 'password': password},
-      successMessage: 'Đăng nhập thành công.',
-    );
+  Future<AuthResult> login({required String email, required String password}) {
+    return _post('login.php', {
+      'email': email.trim(),
+      'password': password,
+    }, successMessage: 'Đăng nhập thành công.');
   }
 
   Future<AuthResult> register({
@@ -25,15 +21,11 @@ class AuthService {
     required String email,
     required String password,
   }) {
-    return _post(
-      'register.php',
-      {
-        'name': name.trim(),
-        'email': email.trim(),
-        'password': password,
-      },
-      successMessage: 'Đăng ký thành công. Bạn có thể đăng nhập.',
-    );
+    return _post('register.php', {
+      'name': name.trim(),
+      'email': email.trim(),
+      'password': password,
+    }, successMessage: 'Đăng ký thành công. Bạn có thể đăng nhập.');
   }
 
   Future<AuthResult> _post(
@@ -60,18 +52,19 @@ class AuthService {
       );
     }
 
+    final responseBody = utf8.decode(response.bodyBytes, allowMalformed: true);
     dynamic decoded;
     try {
-      decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      decoded = jsonDecode(responseBody);
     } on FormatException {
-      throw const AuthServiceException(
-        'Máy chủ trả về dữ liệu không hợp lệ.',
+      throw AuthServiceException(
+        _invalidResponseMessage(response, responseBody),
       );
     }
 
     if (decoded is! Map<String, dynamic>) {
-      throw const AuthServiceException(
-        'Máy chủ trả về dữ liệu không hợp lệ.',
+      throw AuthServiceException(
+        _invalidResponseMessage(response, responseBody),
       );
     }
 
@@ -96,12 +89,31 @@ class AuthService {
     if (statusCode == 401) return 'Email hoặc mật khẩu không chính xác.';
     if (statusCode == 409) return 'Email này đã được đăng ký.';
     if (statusCode >= 500) {
-      return 'Lỗi máy chủ hoặc kết nối cơ sở dữ liệu.';
+      return serverMessage == null || serverMessage.trim().isEmpty
+          ? 'Lỗi máy chủ hoặc kết nối cơ sở dữ liệu (HTTP $statusCode).'
+          : 'Lỗi máy chủ (HTTP $statusCode): $serverMessage';
     }
     if (serverMessage != null && serverMessage.trim().isNotEmpty) {
       return serverMessage;
     }
     return 'Yêu cầu thất bại (HTTP $statusCode).';
+  }
+
+  String _invalidResponseMessage(http.Response response, String body) {
+    final contentType = response.headers['content-type'] ?? 'không có';
+    final excerpt = body
+        .replaceAll(RegExp(r'[\r\n\t]+'), ' ')
+        .replaceAll(RegExp(r' +'), ' ')
+        .trim();
+    final displayedBody = excerpt.isEmpty
+        ? '(response body rỗng)'
+        : excerpt.length > 500
+        ? '${excerpt.substring(0, 500)}… (đã rút gọn)'
+        : excerpt;
+
+    return 'API trả về dữ liệu không phải JSON '
+        '(HTTP ${response.statusCode}, Content-Type: $contentType).\n\n'
+        'Nội dung phản hồi:\n$displayedBody';
   }
 
   void close() => _client.close();

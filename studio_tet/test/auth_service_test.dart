@@ -10,7 +10,10 @@ void main() {
     final service = AuthService(
       client: MockClient((request) async {
         expect(request.method, 'POST');
-        expect(request.url.toString(), 'http://10.0.2.2/gu_ai_api/login.php');
+        expect(
+          request.url.toString(),
+          'http://10.0.2.2/AI_Studio/gu_ai_api/login.php',
+        );
         expect(request.headers['content-type'], contains('application/json'));
         expect(jsonDecode(request.body), {
           'email': 'person@example.com',
@@ -35,7 +38,7 @@ void main() {
   test('registration reports duplicate email from the PHP endpoint', () async {
     final service = AuthService(
       client: MockClient((request) async {
-        expect(request.url.path, '/gu_ai_api/register.php');
+        expect(request.url.path, '/AI_Studio/gu_ai_api/register.php');
         expect(jsonDecode(request.body), {
           'name': 'Nguyen An',
           'email': 'person@example.com',
@@ -60,6 +63,37 @@ void main() {
           'message',
           'Email này đã được đăng ký.',
         ),
+      ),
+    );
+    service.close();
+  });
+
+  test('invalid API response includes status and response body', () async {
+    final service = AuthService(
+      client: MockClient((_) async {
+        return http.Response(
+          '<br />Warning: PDOException: Unknown database gu_ai',
+          500,
+          headers: const {'content-type': 'text/html; charset=UTF-8'},
+        );
+      }),
+    );
+
+    await expectLater(
+      service.register(
+        name: 'Nguyen An',
+        email: 'person@example.com',
+        password: 'secret123',
+      ),
+      throwsA(
+        isA<AuthServiceException>()
+            .having((error) => error.message, 'message', contains('HTTP 500'))
+            .having(
+              (error) => error.message,
+              'message',
+              contains('Unknown database gu_ai'),
+            )
+            .having((error) => error.message, 'message', contains('text/html')),
       ),
     );
     service.close();
