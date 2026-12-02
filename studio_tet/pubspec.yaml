@@ -36,6 +36,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   http: ^1.6.0
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -61,6 +62,48 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/app_icon.jpg
+    - assets/images/locations/khung_hanoi_collection.jpg
+    - assets/images/locations/khung_ho_chi_minh_collection.jpg
+    - assets/images/locations/khung_da_nang_collection.jpg
+    - assets/images/locations/khung_hue_collection.jpg
+    - assets/images/locations/khung_da_lat_collection.jpg
+    - assets/images/locations/khung_tay_bac_bo_collection.jpg
+    - assets/images/locations/Hanoi/hang_ma/hang_ma_dai_dien.png
+    - assets/images/locations/Hanoi/hang_ma/7687811793376267540_img_01.jpg
+    - assets/images/locations/Hanoi/hang_ma/7687811793376267540_img_05.jpg
+    - assets/images/locations/Hanoi/hang_ma/7687811793376267540_img_06.jpg
+    - assets/images/locations/Hanoi/hang_ma/7687811793376267540_img_07.jpg
+    - assets/images/locations/Hanoi/hang_ma/7687811793376267540_img_08.jpg
+    - assets/images/locations/Hanoi/ho_guom/ho_guom_dai_dien.jpg
+    - assets/images/locations/Hanoi/phung_hung/phung_hung_dai_dien.jpg
+    - assets/images/locations/Hanoi/thung_lung_hoa/thung_lung_hoa_dai_dien.jpg
+    - assets/images/locations/Hanoi/vuon_hoa_nhat_tan/vuon_dao_nhat_tan_dai_dien.jpg
+    - assets/images/locations/Hanoi/lang_co_duong_lam/lang_co_duong_lam_dai_dien.jpg
+    - assets/images/locations/Hanoi/van_mieu_qtg/van_mieu_qtg_dai_dien.jpg
+    - assets/images/locations/Ho_chi_minh/hoi_hoa_xuan_phu_my_hung/hoi_hoa_xuan_phu_my_hung_dai_dien.webp
+    - assets/images/locations/Ho_chi_minh/cho_hoa_ho_thi_ky/cho_hoa_ho_thi_ky_dai_dien.jpg
+    - assets/images/locations/Ho_chi_minh/cong_vien_tao_dan/cong_vien_tao_dan_dai_dien.webp
+    - assets/images/locations/Ho_chi_minh/duong_hoa_nguyen_hue/duong_hoa_nguyen_hue_dai_dien.webp
+    - assets/images/locations/Ho_chi_minh/ben_binh_dong/ben_binh_dong_dai_dien.jpg
+    - assets/images/locations/Da_nang/cau_rong/cau_rong_dai_dien.jpg
+    - assets/images/locations/Da_nang/cau_tinh_yeu/cau_tinh_yeu_dai_dien.webp
+    - assets/images/locations/Da_nang/cho_han/cho_han_dai_dien.jpg
+    - assets/images/locations/Da_nang/duong_hoa_tet_song_han/duong_hoa_tet_song_han_dai_dien.jpg
+    - assets/images/locations/Hue/song_huong_truong_tien/song_huong_truong_tien_dai_dien.jpg
+    - assets/images/locations/Hue/lang_huong_thuy_xuan/lang_huong_thuy_xuan_dai_dien.jpg
+    - assets/images/locations/Hue/dai_noi_hue/dai_noi_hue_dai_dien.jpg
+    - assets/images/locations/Hue/cho_dong_ba/cho_dong_ba_dai_dien.webp
+    - assets/images/locations/Hue/an_dinh_palace/an_dinh_palace_dai_dien.webp
+    - assets/images/locations/Mien_tay/ben_ninh_kieu/ben_ninh_kieu_dai_dien.jpg
+    - assets/images/locations/Mien_tay/cho_noi_cai_rang/cho_noi_cai_rang_dai_dien.jpg
+    - assets/images/locations/Mien_tay/chua_som_rong/chua_som_rong_dai_dien.jpg
+    - assets/images/locations/Mien_tay/chua_xiem_can/chua_xiem_can_dai_dien.webp
+    - assets/images/locations/Mien_tay/lang_hoa_sa_dec/lang_hoa_sa_dec_dai_dien.jpg
+    - assets/images/locations/Tay_bac_bo/ta_xua/ta_xua_dai_dien.jpg
+    - assets/images/locations/Tay_bac_bo/lang_lo_lo_chai/lang_lo_lo_chai_dai_dien.jpg
+    - assets/images/locations/Tay_bac_bo/doi_che_trai_tim/doi_che_trai_tim_dai_dien.jpg
+    - assets/images/locations/Tay_bac_bo/ban_cat_cat/ban_cat_cat_dai_dien.jpg
+    - assets/images/locations/Tay_bac_bo/cho_bac_ha/cho_bac_ha_dai_dien.jpg
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

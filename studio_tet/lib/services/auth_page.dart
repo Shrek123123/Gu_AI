@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'auth_service.dart';
+import 'photo_setup_page.dart';
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key});
+  const AuthPage({super.key, this.authService});
+
+  final AuthService? authService;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -16,12 +19,19 @@ class _AuthPageState extends State<AuthPage> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _authService = AuthService();
+  late final AuthService _authService;
 
   _AuthMode _mode = _AuthMode.login;
   bool _obscurePassword = true;
   bool _termsAccepted = false;
   bool _isSubmitting = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = widget.authService ?? AuthService();
+  }
 
   @override
   void dispose() {
@@ -37,6 +47,7 @@ class _AuthPageState extends State<AuthPage> {
     setState(() {
       _mode = mode;
       _termsAccepted = false;
+      _errorMessage = null;
     });
   }
 
@@ -44,22 +55,6 @@ class _AuthPageState extends State<AuthPage> {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  void _showError(String message) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Không thể hoàn tất yêu cầu'),
-        content: SingleChildScrollView(child: SelectableText(message)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Đóng'),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _submit() async {
@@ -70,7 +65,10 @@ class _AuthPageState extends State<AuthPage> {
     }
 
     final mode = _mode;
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
 
     try {
       final result = mode == _AuthMode.login
@@ -85,17 +83,30 @@ class _AuthPageState extends State<AuthPage> {
             );
 
       if (!mounted) return;
-      if (mode == _AuthMode.register) {
+      if (mode == _AuthMode.login) {
+        final userSession = result.userSession;
+        if (userSession == null) {
+          throw const AuthServiceException(
+            'Đăng nhập thành công nhưng không nhận được phiên người dùng.',
+          );
+        }
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => PhotoSetupPage(userSession: userSession),
+          ),
+          (route) => false,
+        );
+      } else {
         setState(() {
           _mode = _AuthMode.login;
           _termsAccepted = false;
           _nameController.clear();
           _passwordController.clear();
         });
+        _showMessage(result.message);
       }
-      _showMessage(result.message);
     } on AuthServiceException catch (error) {
-      if (mounted) _showError(error.message);
+      if (mounted) setState(() => _errorMessage = error.message);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -357,6 +368,27 @@ class _AuthPageState extends State<AuthPage> {
                                 ],
                               ),
                             ),
+                            if (_errorMessage != null) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF0EF),
+                                  border: Border.all(
+                                    color: const Color(0xFFC43D35),
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: SelectableText(
+                                  _errorMessage!,
+                                  style: const TextStyle(
+                                    color: Color(0xFF8F211D),
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

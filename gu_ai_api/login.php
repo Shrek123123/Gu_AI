@@ -3,6 +3,15 @@
 
 header("Content-Type: application/json; charset=UTF-8");
 
+session_set_cookie_params([
+    "lifetime" => 0,
+    "path" => "/AI_Studio/gu_ai_api",
+    "secure" => !empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off",
+    "httponly" => true,
+    "samesite" => "Lax"
+]);
+session_start();
+
 require "db.php";
 
 $data = json_decode(file_get_contents("php://input"), true);
@@ -25,6 +34,9 @@ if (!$user || !password_verify($password, $user["password"])) {
     ]);
     exit;
 }
+
+session_regenerate_id(true);
+$_SESSION["user_id"] = (int) $user["id"];
 
 echo json_encode([
     "success" => true,

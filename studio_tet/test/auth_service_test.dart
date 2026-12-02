@@ -1,27 +1,44 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:studio_tet/services/auth_service.dart';
 
 void main() {
+  test(
+    'API host uses localhost on desktop and the emulator bridge on Android',
+    () {
+      final previousPlatform = debugDefaultTargetPlatformOverride;
+      addTearDown(() => debugDefaultTargetPlatformOverride = previousPlatform);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      expect(AuthService.baseUrl, 'http://localhost/AI_Studio/gu_ai_api');
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(AuthService.baseUrl, 'http://10.0.2.2/AI_Studio/gu_ai_api');
+    },
+  );
+
   test('login posts email and password to the PHP endpoint', () async {
     final service = AuthService(
       client: MockClient((request) async {
         expect(request.method, 'POST');
-        expect(
-          request.url.toString(),
-          'http://10.0.2.2/AI_Studio/gu_ai_api/login.php',
-        );
+        expect(request.url.toString(), '${AuthService.baseUrl}/login.php');
         expect(request.headers['content-type'], contains('application/json'));
         expect(jsonDecode(request.body), {
           'email': 'person@example.com',
           'password': 'secret123',
         });
         return http.Response(
-          jsonEncode({'success': true, 'message': 'Login successful'}),
+          jsonEncode({
+            'success': true,
+            'message': 'Login successful',
+            'user': {'id': 42},
+          }),
           200,
+          headers: const {'set-cookie': 'PHPSESSID=session-token; path=/'},
         );
       }),
     );
@@ -32,8 +49,39 @@ void main() {
     );
 
     expect(result.message, 'Đăng nhập thành công.');
+    expect(result.userSession?.userId, '42');
+    expect(result.userSession?.cookieHeader, 'PHPSESSID=session-token');
     service.close();
   });
+
+  test(
+    'login rejects a success response without an authenticated session',
+    () async {
+      final service = AuthService(
+        client: MockClient((_) async {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'user': {'id': 42},
+            }),
+            200,
+          );
+        }),
+      );
+
+      await expectLater(
+        service.login(email: 'person@example.com', password: 'secret123'),
+        throwsA(
+          isA<AuthServiceException>().having(
+            (error) => error.message,
+            'message',
+            contains('thiếu user ID hoặc phiên PHP'),
+          ),
+        ),
+      );
+      service.close();
+    },
+  );
 
   test('registration reports duplicate email from the PHP endpoint', () async {
     final service = AuthService(
@@ -61,7 +109,10 @@ void main() {
         isA<AuthServiceException>().having(
           (error) => error.message,
           'message',
-          'Email này đã được đăng ký.',
+          allOf(
+            contains('Email này đã được đăng ký.'),
+            contains('Email already exists'),
+          ),
         ),
       ),
     );
@@ -91,7 +142,12 @@ void main() {
             .having(
               (error) => error.message,
               'message',
-              contains('Unknown database gu_ai'),
+              contains('Warning: PDOException: Unknown database gu_ai'),
+            )
+            .having(
+              (error) => error.message,
+              'message',
+              contains('register.php'),
             )
             .having((error) => error.message, 'message', contains('text/html')),
       ),
