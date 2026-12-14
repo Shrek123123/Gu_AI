@@ -49,4 +49,29 @@ void main() {
     expect(result.path, 'uploads/42/portrait.jpg');
     service.close();
   });
+
+  test('lets the browser attach its managed PHP session cookie', () async {
+    final service = PortraitUploadService(
+      client: MockClient((request) async {
+        expect(request.headers.containsKey('cookie'), isFalse);
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'message': 'Portrait uploaded successfully',
+            'image': {'path': 'uploads/42/portrait.jpg'},
+          }),
+          201,
+        );
+      }),
+    );
+
+    final result = await service.uploadPortrait(
+      XFile.fromData(Uint8List.fromList([1, 2, 3]), name: 'portrait.jpg'),
+      userSession: const UserSession(userId: '42', cookieHeader: null),
+      collectionId: 'collection-123',
+    );
+
+    expect(result.path, 'uploads/42/portrait.jpg');
+    service.close();
+  });
 }

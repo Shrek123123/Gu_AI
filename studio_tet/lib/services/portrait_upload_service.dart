@@ -17,14 +17,14 @@ class PortraitUploadService {
     required UserSession userSession,
     required String collectionId,
   }) async {
-    final request =
-        http.MultipartRequest(
-            'POST',
-            Uri.parse('${AuthService.baseUrl}/upload_portrait.php'),
-          )
-          ..headers['Cookie'] = userSession.cookieHeader
-          ..headers['Accept'] = 'application/json'
-          ..fields['collection_id'] = collectionId;
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('${AuthService.baseUrl}/upload_portrait.php'),
+    );
+    final cookieHeader = userSession.cookieHeader;
+    if (cookieHeader != null) request.headers['Cookie'] = cookieHeader;
+    request.headers['Accept'] = 'application/json';
+    request.fields['collection_id'] = collectionId;
 
     request.files.add(
       http.MultipartFile.fromBytes(

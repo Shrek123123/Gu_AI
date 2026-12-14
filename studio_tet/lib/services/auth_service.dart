@@ -4,8 +4,14 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'auth_http_client_factory.dart'
+    if (dart.library.js_interop) 'auth_http_client_factory_web.dart'
+    as client_factory;
+
 class AuthService {
-  AuthService({http.Client? client}) : _client = client ?? http.Client();
+  AuthService({http.Client? client, bool? browserManagedCookies})
+    : _client = client ?? client_factory.createClient(),
+      _browserManagedCookies = browserManagedCookies ?? kIsWeb;
 
   static String get baseUrl {
     if (kIsWeb ||
@@ -18,6 +24,7 @@ class AuthService {
   }
 
   final http.Client _client;
+  final bool _browserManagedCookies;
 
   Future<AuthResult> login({required String email, required String password}) {
     return _post(
@@ -125,7 +132,7 @@ class AuthService {
       final cookie = _sessionCookie(response.headers['set-cookie']);
       if (userId == null ||
           !RegExp(r'^\d+$').hasMatch(userId) ||
-          cookie == null) {
+          (!_browserManagedCookies && cookie == null)) {
         throw AuthServiceException(
           _invalidResponseMessage(
             response,
@@ -214,7 +221,7 @@ class UserSession {
   const UserSession({required this.userId, required this.cookieHeader});
 
   final String userId;
-  final String cookieHeader;
+  final String? cookieHeader;
 }
 
 class AuthServiceException implements Exception {

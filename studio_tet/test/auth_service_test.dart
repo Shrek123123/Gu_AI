@@ -83,6 +83,31 @@ void main() {
     },
   );
 
+  test('web login accepts a session cookie managed by the browser', () async {
+    final service = AuthService(
+      browserManagedCookies: true,
+      client: MockClient((_) async {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'message': 'Login successful',
+            'user': {'id': 42},
+          }),
+          200,
+        );
+      }),
+    );
+
+    final result = await service.login(
+      email: 'person@example.com',
+      password: 'secret123',
+    );
+
+    expect(result.userSession?.userId, '42');
+    expect(result.userSession?.cookieHeader, isNull);
+    service.close();
+  });
+
   test('registration reports duplicate email from the PHP endpoint', () async {
     final service = AuthService(
       client: MockClient((request) async {
