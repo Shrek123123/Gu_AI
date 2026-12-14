@@ -1,11 +1,8 @@
-import 'dart:io';
-
-import 'package:file_selector/file_selector.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'auth_service.dart';
-import 'portrait_upload_service.dart';
+import 'photo_upload_page.dart';
+import 'photo_upload_plan.dart';
 
 class AppImageCollection {
   const AppImageCollection({
@@ -28,12 +25,14 @@ void openAppImageCollection(
   BuildContext context,
   AppImageCollection collection, {
   UserSession? userSession,
+  PhotoUploadPlan uploadPlan = PhotoUploadPlan.option1,
 }) {
   Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
       builder: (_) => TrangUpAnhChonTuAppPage(
         collection: collection,
         userSession: userSession,
+        uploadPlan: uploadPlan,
       ),
     ),
   );
@@ -44,18 +43,12 @@ class TrangUpAnhChonTuAppPage extends StatefulWidget {
     super.key,
     required this.collection,
     this.userSession,
-    this.pickPortrait,
-    this.uploadPortrait,
+    this.uploadPlan = PhotoUploadPlan.option1,
   });
 
   final AppImageCollection collection;
   final UserSession? userSession;
-  final Future<XFile?> Function()? pickPortrait;
-  final Future<PortraitUploadResult> Function(
-    XFile image,
-    AppImageCollection collection,
-  )?
-  uploadPortrait;
+  final PhotoUploadPlan uploadPlan;
 
   @override
   State<TrangUpAnhChonTuAppPage> createState() =>
@@ -63,101 +56,21 @@ class TrangUpAnhChonTuAppPage extends StatefulWidget {
 }
 
 class _TrangUpAnhChonTuAppPageState extends State<TrangUpAnhChonTuAppPage> {
-  Uint8List? _portraitBytes;
   String? _selectedAsset;
-  String? _uploadedPath;
-  bool _isUploading = false;
-  PortraitUploadService? _uploadService;
-
-  Future<void> _pickPortrait() async {
-    if (_isUploading) return;
-    try {
-      final image = await _selectPortrait();
-      if (image == null) return;
-
-      final bytes = await image.readAsBytes();
-      if (!mounted) return;
-      setState(() {
-        _portraitBytes = bytes;
-        _uploadedPath = null;
-        _isUploading =
-            widget.userSession != null || widget.uploadPortrait != null;
-      });
-
-      final upload = widget.uploadPortrait;
-      final userSession = widget.userSession;
-      if (upload == null && userSession == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Vui lòng đăng nhập để tải ảnh lên máy chủ.'),
-          ),
-        );
-        return;
-      }
-
-      final result = upload != null
-          ? await upload(image, widget.collection)
-          : await (_uploadService ??= PortraitUploadService()).uploadPortrait(
-              image,
-              userSession: userSession!,
-              collectionId: widget.collection.id,
-            );
-      if (!mounted) return;
-      setState(() {
-        _uploadedPath = result.path;
-        _isUploading = false;
-      });
-    } on PortraitUploadException catch (error) {
-      if (!mounted) return;
-      setState(() => _isUploading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Tải ảnh thất bại: ${error.message}')),
-      );
-    } on FileSystemException catch (error) {
-      if (!mounted) return;
-      setState(() => _isUploading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không thể đọc ảnh đã chọn: ${error.message}')),
-      );
-    } on PlatformException catch (error) {
-      if (!mounted) return;
-      setState(() => _isUploading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Không thể mở trình chọn tệp: ${error.message ?? error.code}',
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<XFile?> _selectPortrait() {
-    final customPicker = widget.pickPortrait;
-    if (customPicker != null) return customPicker();
-
-    return openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'Ảnh', extensions: ['jpg', 'jpeg', 'png', 'webp']),
-      ],
-    );
-  }
-
-  void _createImage() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Chức năng tạo ảnh với mẫu ${widget.collection.title} chưa được '
-          'kết nối máy chủ.',
+  void _continueToUpload() {
+    final selectedAsset = _selectedAsset;
+    if (selectedAsset == null) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotoUploadPage(
+          plan: widget.uploadPlan,
+          userSession: widget.userSession,
+          collectionId: widget.collection.id,
+          collectionTitle: widget.collection.title,
+          selectedAsset: selectedAsset,
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _uploadService?.close();
-    super.dispose();
   }
 
   @override
@@ -223,47 +136,6 @@ class _TrangUpAnhChonTuAppPageState extends State<TrangUpAnhChonTuAppPage> {
                     ),
                   ),
                 ),
-                if (_portraitBytes != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-                    child: Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.memory(
-                            _portraitBytes!,
-                            key: const Key('selectedPortraitPreview'),
-                            width: 64,
-                            height: 64,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            _uploadedPath == null
-                                ? 'Ảnh chân dung đã chọn'
-                                : 'Ảnh đã tải lên',
-                            style: const TextStyle(
-                              color: Color(0xFF3A1E24),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          key: const Key('removePortraitButton'),
-                          tooltip: 'Xóa ảnh đã chọn',
-                          onPressed: _isUploading
-                              ? null
-                              : () => setState(() {
-                                  _portraitBytes = null;
-                                  _uploadedPath = null;
-                                }),
-                          icon: const Icon(Icons.close),
-                        ),
-                      ],
-                    ),
-                  ),
                 Expanded(
                   child: GridView.builder(
                     key: const Key('collectionImageGrid'),
@@ -333,40 +205,16 @@ class _TrangUpAnhChonTuAppPageState extends State<TrangUpAnhChonTuAppPage> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_uploadedPath != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      key: const Key('createImageWithCollectionButton'),
-                      onPressed: _createImage,
-                      icon: const Icon(Icons.auto_awesome),
-                      label: Text('Tạo ảnh với mẫu ${collection.title}'),
-                    ),
-                  ),
-                ),
-              SizedBox(
-                height: 74,
-                child: Center(
-                  child: FloatingActionButton(
-                    key: const Key('portraitUploadButton'),
-                    heroTag: 'portraitUpload',
-                    tooltip: 'Tải ảnh chân dung lên',
-                    backgroundColor: const Color(0xFFE32636),
-                    foregroundColor: Colors.white,
-                    onPressed: _isUploading ? null : _pickPortrait,
-                    child: _isUploading
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Icon(Icons.add, size: 36),
-                  ),
-                ),
-              ),
-            ],
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: FilledButton.icon(
+              key: const Key('continueToPhotoUploadButton'),
+              onPressed: _selectedAsset == null ? null : _continueToUpload,
+              icon: const Icon(Icons.arrow_forward),
+              label: const Text('Tiếp tục tải ảnh'),
+            ),
           ),
         ),
       ),

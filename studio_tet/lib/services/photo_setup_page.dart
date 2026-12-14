@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'auth_service.dart';
 import 'home_page.dart';
+import 'photo_upload_page.dart';
+import 'photo_upload_plan.dart';
 
 class PhotoSetupPage extends StatefulWidget {
   const PhotoSetupPage({super.key, this.userSession});
@@ -13,20 +15,15 @@ class PhotoSetupPage extends StatefulWidget {
 }
 
 class _PhotoSetupPageState extends State<PhotoSetupPage> {
-  static const _options = <String>[
-    'Đăng 1 ảnh chân dung của bạn + chọn ảnh người mẫu có sẵn của app đã có nền',
-    'Đăng 2 ảnh của bạn gồm ảnh chân dung + ảnh có phong cảnh (không người mẫu)',
-    'Đăng 2 ảnh của bạn gồm ảnh chân dung + ảnh có phong cảnh đích kèm người mẫu',
-    'Đăng 2 ảnh của bạn gồm ảnh chân dung + ảnh người mẫu (chưa được ghép bối cảnh) + chọn ảnh nền có sẵn của app',
-    'Đăng 3 ảnh của bạn: gồm ảnh chân dung của bạn + ảnh người mẫu (chưa được ghép bối cảnh) + ảnh nền',
-  ];
-
   int _selectedOption = 0;
 
   void _continue() {
+    final plan = PhotoUploadPlan.options[_selectedOption];
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => HomePage(userSession: widget.userSession),
+        builder: (_) => plan.requiresLocation
+            ? HomePage(userSession: widget.userSession, uploadPlan: plan)
+            : PhotoUploadPage(plan: plan, userSession: widget.userSession),
       ),
     );
   }
@@ -123,13 +120,13 @@ class _PhotoSetupPageState extends State<PhotoSetupPage> {
                 Expanded(
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                    itemCount: _options.length,
+                    itemCount: PhotoUploadPlan.options.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final selected = _selectedOption == index;
                       return _PhotoOptionCard(
                         key: ValueKey('photoOption_$index'),
-                        label: _options[index],
+                        label: PhotoUploadPlan.options[index].label,
                         selected: selected,
                         onTap: () => setState(() => _selectedOption = index),
                       );

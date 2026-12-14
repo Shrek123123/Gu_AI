@@ -1,12 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'auth_service.dart';
+import 'photo_upload_plan.dart';
 import 'trang_up_anh_chon_tu_app.dart';
 
 class HuePage extends StatelessWidget {
-  const HuePage({super.key, this.userSession});
+  const HuePage({
+    super.key,
+    this.userSession,
+    this.uploadPlan = PhotoUploadPlan.option1,
+  });
 
   final UserSession? userSession;
+  final PhotoUploadPlan uploadPlan;
 
   static const _places = <AppImageCollection>[
     AppImageCollection(
@@ -99,6 +105,7 @@ class HuePage extends StatelessWidget {
                                 context,
                                 place,
                                 userSession: userSession,
+                                uploadPlan: uploadPlan,
                               ),
                               child: _HuePlaceCard(
                                 key: ValueKey('huePlaceCard_$index'),

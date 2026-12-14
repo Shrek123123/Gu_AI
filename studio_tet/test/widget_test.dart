@@ -14,7 +14,9 @@ import 'package:studio_tet/services/ho_chi_minh_page.dart';
 import 'package:studio_tet/services/hue_page.dart';
 import 'package:studio_tet/services/mien_tay_page.dart';
 import 'package:studio_tet/services/photo_setup_page.dart';
-import 'package:studio_tet/services/portrait_upload_service.dart';
+import 'package:studio_tet/services/photo_upload_page.dart';
+import 'package:studio_tet/services/photo_upload_plan.dart';
+import 'package:studio_tet/services/photo_upload_service.dart';
 import 'package:studio_tet/services/tay_bac_bo_page.dart';
 import 'package:studio_tet/services/trang_up_anh_chon_tu_app.dart';
 
@@ -326,13 +328,9 @@ void main() {
     expect(find.byType(HomePage), findsOneWidget);
   });
 
-  testWidgets('collection page shows gallery ID and portrait picker button', (
+  testWidgets('collection selection continues to the single upload page', (
     WidgetTester tester,
   ) async {
-    var pickerCalled = false;
-    final portraitBytes = (await rootBundle.load('assets/images/app_icon.jpg'))
-        .buffer
-        .asUint8List();
     const collection = AppImageCollection(
       id: '7687811793376267540',
       title: 'Hàng Mã',
@@ -344,15 +342,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: TrangUpAnhChonTuAppPage(
-          collection: collection,
-          pickPortrait: () async {
-            pickerCalled = true;
-            return XFile.fromData(portraitBytes, name: 'portrait.jpg');
-          },
-        ),
-      ),
+      MaterialApp(home: TrangUpAnhChonTuAppPage(collection: collection)),
     );
 
     expect(find.text('Hàng Mã'), findsOneWidget);
@@ -360,96 +350,120 @@ void main() {
     expect(find.byKey(const Key('collectionImageGrid')), findsOneWidget);
     expect(find.byKey(const Key('collectionImage_0')), findsOneWidget);
     expect(find.byKey(const Key('collectionImage_1')), findsOneWidget);
-    expect(find.byKey(const Key('portraitUploadButton')), findsOneWidget);
+    final continueButton = find.byKey(const Key('continueToPhotoUploadButton'));
+    expect(tester.widget<FilledButton>(continueButton).onPressed, isNull);
 
-    await tester.tap(find.byKey(const Key('portraitUploadButton')));
+    await tester.tap(find.byKey(const Key('collectionImage_0')));
     await tester.pumpAndSettle();
-    expect(pickerCalled, isTrue);
-    expect(find.byKey(const Key('selectedPortraitPreview')), findsOneWidget);
+    await tester.tap(continueButton);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PhotoUploadPage), findsOneWidget);
+    expect(find.text('Ảnh chân dung có mặt bạn'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('successful portrait upload reveals its collection action', (
+  testWidgets('upload form shows the configured slots and uploads all images', (
     WidgetTester tester,
   ) async {
-    final portraitBytes = (await rootBundle.load('assets/images/app_icon.jpg'))
+    var pickerCalls = 0;
+    var uploadedCount = 0;
+    final imageBytes = (await rootBundle.load('assets/images/app_icon.jpg'))
         .buffer
         .asUint8List();
-    const collection = AppImageCollection(
-      id: '7687811793376267540',
-      title: 'Hàng Mã',
-      coverAsset: 'assets/images/locations/Hanoi/hang_ma/hang_ma_dai_dien.png',
-    );
-    String? uploadedCollectionId;
 
     await tester.pumpWidget(
       MaterialApp(
-        home: TrangUpAnhChonTuAppPage(
-          collection: collection,
+        home: PhotoUploadPage(
+          plan: PhotoUploadPlan.option2,
           userSession: const UserSession(
             userId: '42',
             cookieHeader: 'PHPSESSID=session-token',
           ),
-          pickPortrait: () async =>
-              XFile.fromData(portraitBytes, name: 'portrait.jpg'),
-          uploadPortrait: (image, selectedCollection) async {
-            uploadedCollectionId = selectedCollection.id;
-            return const PortraitUploadResult(path: 'uploads/42/photo.jpg');
+          pickImage: (slotIndex) async {
+            pickerCalls++;
+            return XFile.fromData(imageBytes, name: 'image-$slotIndex.jpg');
           },
+          uploadPhotos:
+              ({
+                required images,
+                required imageLabels,
+                required flowId,
+                required userSession,
+                collectionId,
+              }) async {
+                uploadedCount = images.length;
+                expect(imageLabels, PhotoUploadPlan.option2.slotLabels);
+                expect(flowId, 'option_2');
+                expect(collectionId, isNull);
+                return const PhotoUploadResult(
+                  paths: ['uploads/42/one.jpg', 'uploads/42/two.jpg'],
+                );
+              },
         ),
       ),
     );
 
-    await tester.tap(find.byKey(const Key('portraitUploadButton')));
+    expect(find.byKey(const ValueKey('uploadSlot_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('uploadSlot_1')), findsOneWidget);
+    expect(find.textContaining('tối đa'), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('uploadPhotosButton')))
+          .onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('photoUploadSlotTap_0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('photoUploadSlotTap_1')));
+    await tester.pumpAndSettle();
+    expect(pickerCalls, 2);
+
+    await tester.tap(find.byKey(const Key('uploadPhotosButton')));
     await tester.pumpAndSettle();
 
-    expect(uploadedCollectionId, collection.id);
-    expect(find.text('Ảnh đã tải lên'), findsOneWidget);
-    expect(
-      find.byKey(const Key('createImageWithCollectionButton')),
-      findsOneWidget,
-    );
-    expect(find.text('Tạo ảnh với mẫu Hàng Mã'), findsOneWidget);
+    expect(uploadedCount, 2);
+    expect(find.text('Đã tải lên 2 ảnh'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('failed portrait upload does not reveal the collection action', (
+  testWidgets('failed image upload reports an error on the upload page', (
     WidgetTester tester,
   ) async {
-    final portraitBytes = (await rootBundle.load('assets/images/app_icon.jpg'))
+    final imageBytes = (await rootBundle.load('assets/images/app_icon.jpg'))
         .buffer
         .asUint8List();
-    const collection = AppImageCollection(
-      id: '7687811793376267540',
-      title: 'Hàng Mã',
-      coverAsset: 'assets/images/locations/Hanoi/hang_ma/hang_ma_dai_dien.png',
-    );
 
     await tester.pumpWidget(
       MaterialApp(
-        home: TrangUpAnhChonTuAppPage(
-          collection: collection,
+        home: PhotoUploadPage(
+          plan: PhotoUploadPlan.option1,
           userSession: const UserSession(
             userId: '42',
             cookieHeader: 'PHPSESSID=session-token',
           ),
-          pickPortrait: () async =>
-              XFile.fromData(portraitBytes, name: 'portrait.jpg'),
-          uploadPortrait: (image, selectedCollection) async {
-            throw const PortraitUploadException('Upload rejected');
-          },
+          pickImage: (_) async =>
+              XFile.fromData(imageBytes, name: 'portrait.jpg'),
+          uploadPhotos:
+              ({
+                required images,
+                required imageLabels,
+                required flowId,
+                required userSession,
+                collectionId,
+              }) async {
+                throw const PhotoUploadException('Upload rejected');
+              },
         ),
       ),
     );
 
-    await tester.tap(find.byKey(const Key('portraitUploadButton')));
+    await tester.tap(find.byKey(const ValueKey('photoUploadSlotTap_0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('uploadPhotosButton')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('selectedPortraitPreview')), findsOneWidget);
-    expect(
-      find.byKey(const Key('createImageWithCollectionButton')),
-      findsNothing,
-    );
     expect(find.textContaining('Upload rejected'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -495,6 +509,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomePage), findsOneWidget);
+    expect(
+      tester.widget<HomePage>(find.byType(HomePage)).uploadPlan.id,
+      'option_1',
+    );
     expect(find.text('Chọn khu vực muốn tạo ảnh'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('homeBackButton')));
@@ -503,6 +521,77 @@ void main() {
     expect(find.byType(PhotoSetupPage), findsOneWidget);
     expect(find.text('Bước 1/3'), findsOneWidget);
   });
+
+  testWidgets('options 2, 3, and 5 open one upload page with fixed slots', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const cases = [
+      (optionIndex: 1, flowId: 'option_2', slotCount: 2),
+      (optionIndex: 2, flowId: 'option_3', slotCount: 2),
+      (optionIndex: 4, flowId: 'option_5', slotCount: 3),
+    ];
+
+    for (final testCase in cases) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(testCase.flowId),
+          home: const PhotoSetupPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final option = find.byKey(
+        ValueKey('photoOption_${testCase.optionIndex}'),
+      );
+      await tester.tap(option);
+      await tester.tap(find.byKey(const Key('photoSetupContinueButton')));
+      await tester.pumpAndSettle();
+
+      final page = tester.widget<PhotoUploadPage>(find.byType(PhotoUploadPage));
+      expect(page.plan.id, testCase.flowId);
+      expect(page.plan.slotLabels.length, testCase.slotCount);
+      expect(find.byKey(const ValueKey('uploadSlot_0')), findsOneWidget);
+      if (testCase.slotCount == 3) {
+        expect(find.byKey(const ValueKey('uploadSlot_2')), findsOneWidget);
+      }
+    }
+  });
+
+  testWidgets(
+    'option 4 keeps location flow and opens two labeled upload slots',
+    (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(MaterialApp(home: const PhotoSetupPage()));
+      await tester.pumpAndSettle();
+      final option = find.byKey(const ValueKey('photoOption_3'));
+      await tester.tap(option);
+      await tester.tap(find.byKey(const Key('photoSetupContinueButton')));
+      await tester.pumpAndSettle();
+
+      final home = tester.widget<HomePage>(find.byType(HomePage));
+      expect(home.uploadPlan.id, 'option_4');
+
+      await tester.tap(find.byKey(const ValueKey('locationCard_0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('hanoiPlaceCard_0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('collectionImage_0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('continueToPhotoUploadButton')));
+      await tester.pumpAndSettle();
+
+      final uploadPage = tester.widget<PhotoUploadPage>(
+        find.byType(PhotoUploadPage),
+      );
+      expect(uploadPage.plan.id, 'option_4');
+      expect(uploadPage.plan.slotLabels, [
+        'Ảnh chân dung có mặt bạn',
+        'Ảnh người mẫu theo dáng đích (chưa có phong cảnh)',
+      ]);
+    },
+  );
 
   testWidgets('location cards use their named local image assets', (
     WidgetTester tester,

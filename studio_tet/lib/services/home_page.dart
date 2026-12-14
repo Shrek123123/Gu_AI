@@ -6,12 +6,18 @@ import 'hanoi_page.dart';
 import 'ho_chi_minh_page.dart';
 import 'hue_page.dart';
 import 'mien_tay_page.dart';
+import 'photo_upload_plan.dart';
 import 'tay_bac_bo_page.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, this.userSession});
+  const HomePage({
+    super.key,
+    this.userSession,
+    this.uploadPlan = PhotoUploadPlan.option1,
+  });
 
   final UserSession? userSession;
+  final PhotoUploadPlan uploadPlan;
 
   static const _locations = <({String title, String imageAsset})>[
     (
@@ -105,8 +111,10 @@ class HomePage extends StatelessWidget {
                                 'Hà Nội' => () {
                                   Navigator.of(context).push<void>(
                                     MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          HanoiPage(userSession: userSession),
+                                      builder: (_) => HanoiPage(
+                                        userSession: userSession,
+                                        uploadPlan: uploadPlan,
+                                      ),
                                     ),
                                   );
                                 },
@@ -115,6 +123,7 @@ class HomePage extends StatelessWidget {
                                     MaterialPageRoute<void>(
                                       builder: (_) => HoChiMinhPage(
                                         userSession: userSession,
+                                        uploadPlan: uploadPlan,
                                       ),
                                     ),
                                   );
@@ -122,24 +131,30 @@ class HomePage extends StatelessWidget {
                                 'Đà Nẵng' => () {
                                   Navigator.of(context).push<void>(
                                     MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          DaNangPage(userSession: userSession),
+                                      builder: (_) => DaNangPage(
+                                        userSession: userSession,
+                                        uploadPlan: uploadPlan,
+                                      ),
                                     ),
                                   );
                                 },
                                 'Huế' => () {
                                   Navigator.of(context).push<void>(
                                     MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          HuePage(userSession: userSession),
+                                      builder: (_) => HuePage(
+                                        userSession: userSession,
+                                        uploadPlan: uploadPlan,
+                                      ),
                                     ),
                                   );
                                 },
                                 'Miền Tây' => () {
                                   Navigator.of(context).push<void>(
                                     MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          MienTayPage(userSession: userSession),
+                                      builder: (_) => MienTayPage(
+                                        userSession: userSession,
+                                        uploadPlan: uploadPlan,
+                                      ),
                                     ),
                                   );
                                 },
@@ -148,6 +163,7 @@ class HomePage extends StatelessWidget {
                                     MaterialPageRoute<void>(
                                       builder: (_) => TayBacBoPage(
                                         userSession: userSession,
+                                        uploadPlan: uploadPlan,
                                       ),
                                     ),
                                   );
